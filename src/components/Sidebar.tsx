@@ -1,14 +1,26 @@
 import { useMemo } from "react";
-import { RotateCcw, Mountain } from "lucide-react";
+import { RotateCcw, Mountain, MapPin, Waypoints } from "lucide-react";
 import { useTerrainStore } from "@/store/terrainStore";
-import { GRID, terrainHeights, maxH, MIN_CELL_HEIGHT } from "@/utils/terrainData";
+import {
+  GRID,
+  terrainHeights,
+  maxH,
+  MIN_CELL_HEIGHT,
+  getEffectiveCutoff,
+} from "@/utils/terrainData";
+import ProfileChart from "./ProfileChart";
 
 export default function Sidebar() {
   const depth = useTerrainStore((s) => s.excavationDepth);
   const setDepth = useTerrainStore((s) => s.setExcavationDepth);
   const resetTerrain = useTerrainStore((s) => s.resetTerrain);
+  const profileMode = useTerrainStore((s) => s.profileMode);
+  const profileStart = useTerrainStore((s) => s.profileStart);
+  const profileEnd = useTerrainStore((s) => s.profileEnd);
+  const enterProfileStartMode = useTerrainStore((s) => s.enterProfileStartMode);
+  const enterProfileEndMode = useTerrainStore((s) => s.enterProfileEndMode);
 
-  const effectiveCutoff = Math.max(maxH - depth, MIN_CELL_HEIGHT);
+  const effectiveCutoff = getEffectiveCutoff(depth);
 
   const volume = useMemo(() => {
     if (depth <= 0) return 0;
@@ -30,6 +42,8 @@ export default function Sidebar() {
     }
     return count;
   }, [depth, effectiveCutoff]);
+
+  const profileComplete = profileStart !== null && profileEnd !== null;
 
   return (
     <aside className="w-[280px] min-w-[280px] h-screen bg-[#1c1c20] border-r border-[#333338] flex flex-col overflow-y-auto">
@@ -104,6 +118,66 @@ export default function Sidebar() {
             <div>H<sub>min</sub> = {MIN_CELL_HEIGHT.toFixed(1)} m （最低显示高度）</div>
             <div>d = 开挖深度 (0–5 m)</div>
           </div>
+        </div>
+      </div>
+
+      <div className="px-5 pt-5 pb-4 border-b border-[#333338]">
+        <label className="block text-xs font-medium text-zinc-400 mb-3 uppercase tracking-wider">
+          剖面测量
+        </label>
+        <div className="flex gap-2 mb-3">
+          <button
+            onClick={enterProfileStartMode}
+            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium
+              border transition-all duration-150
+              ${profileMode === "start"
+                ? "bg-green-600/20 border-green-500/50 text-green-400"
+                : profileStart
+                  ? "bg-zinc-800 border-zinc-700 text-zinc-300"
+                  : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-600"
+              }`}
+          >
+            <MapPin size={13} />
+            {profileStart ? `起点 (${profileStart[0]},${profileStart[1]})` : "设起点"}
+          </button>
+          <button
+            onClick={enterProfileEndMode}
+            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium
+              border transition-all duration-150
+              ${profileMode === "end"
+                ? "bg-red-600/20 border-red-500/50 text-red-400"
+                : profileEnd
+                  ? "bg-zinc-800 border-zinc-700 text-zinc-300"
+                  : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-600"
+              }`}
+          >
+            <Waypoints size={13} />
+            {profileEnd ? `终点 (${profileEnd[0]},${profileEnd[1]})` : "设终点"}
+          </button>
+        </div>
+
+        {profileMode !== "idle" && (
+          <p className="text-[10px] text-amber-400/80 mb-3">
+            ← 在地形上左键点击选取格心
+          </p>
+        )}
+
+        <div className="bg-[#25252a] rounded-lg border border-[#333338] overflow-hidden">
+          {profileComplete && profileStart && profileEnd ? (
+            <div className="p-2">
+              <ProfileChart
+                start={profileStart}
+                end={profileEnd}
+                depth={depth}
+              />
+            </div>
+          ) : (
+            <div className="p-6 text-center">
+              <Waypoints size={22} className="mx-auto text-zinc-600 mb-2" />
+              <p className="text-[11px] text-zinc-600">请先设起点、再设终点</p>
+              <p className="text-[10px] text-zinc-700 mt-0.5">两点定齐后显示剖面图</p>
+            </div>
+          )}
         </div>
       </div>
 

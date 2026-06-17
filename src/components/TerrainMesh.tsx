@@ -1,7 +1,13 @@
-import { useRef, useMemo, useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useRef, useMemo, useEffect, useCallback } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { GRID, terrainHeights, maxH, MIN_CELL_HEIGHT } from "@/utils/terrainData";
+import {
+  GRID,
+  terrainHeights,
+  maxH,
+  getEffectiveCutoff,
+  getCurrentHeight,
+} from "@/utils/terrainData";
 import { useTerrainStore } from "@/store/terrainStore";
 
 const dummy = new THREE.Object3D();
@@ -30,6 +36,9 @@ export default function TerrainMesh() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const depth = useTerrainStore((s) => s.excavationDepth);
   const prevDepthRef = useRef(0);
+  const profileMode = useTerrainStore((s) => s.profileMode);
+  const setProfileStart = useTerrainStore((s) => s.setProfileStart);
+  const setProfileEnd = useTerrainStore((s) => s.setProfileEnd);
 
   const geometry = useMemo(() => new THREE.BoxGeometry(0.95, 1, 0.95), []);
   const material = useMemo(
@@ -66,14 +75,14 @@ export default function TerrainMesh() {
     if (depth === prevDepthRef.current) return;
     prevDepthRef.current = depth;
 
-    const effectiveCutoff = Math.max(maxH - depth, MIN_CELL_HEIGHT);
+    const effectiveCutoff = getEffectiveCutoff(depth);
 
     for (let i = 0; i < GRID * GRID; i++) {
       const x = i % GRID;
       const z = Math.floor(i / GRID);
       const h = terrainHeights[i];
-      const isExcavated = h > effectiveCutoff && depth > 0;
-      const currentH = isExcavated ? effectiveCutoff : h;
+      const currentH = getCurrentHeight(h, depth);
+      const isExcavated = depth > 0 && h > effectiveCutoff;
 
       dummy.position.set(x - GRID / 2 + 0.5, currentH / 2, z - GRID / 2 + 0.5);
       dummy.scale.set(1, currentH, 1);
@@ -90,11 +99,27 @@ export default function TerrainMesh() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 
+  const handleClick = useCallback(
+    (e: ThreeEvent<MouseEvent>) => {
+      if (profileMode === "idle" || e.instanceId === undefined) return;
+      e.stopPropagation();
+      const gx = e.instanceId % GRID;
+      const gz = Math.floor(e.instanceId / GRID);
+      if (profileMode === "start") {
+        setProfileStart([gx, gz]);
+      } else {
+        setProfileEnd([gx, gz]);
+      }
+    },
+    [profileMode, setProfileStart, setProfileEnd],
+  );
+
   return (
     <instancedMesh
       ref={meshRef}
       args={[geometry, material, GRID * GRID]}
       frustumCulled={false}
+      onClick={handleClick}
     />
   );
 }

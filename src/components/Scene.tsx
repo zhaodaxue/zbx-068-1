@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import TerrainMesh from "./TerrainMesh";
 import CameraControls from "./CameraControls";
+import ProfileMarkers from "./ProfileMarkers";
 
 function Lights() {
   return (
@@ -42,6 +43,7 @@ export default function Scene() {
       <Lights />
       <GroundPlane />
       <TerrainMesh />
+      <ProfileMarkers />
       <CameraControls />
     </Canvas>
   );

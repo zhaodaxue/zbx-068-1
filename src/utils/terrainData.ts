@@ -98,4 +98,13 @@ function generateTerrainData(): Float32Array {
 const terrainHeights = generateTerrainData();
 const maxH = Math.max(...terrainHeights);
 
-export { GRID, MIN_CELL_HEIGHT, terrainHeights, maxH };
+function getEffectiveCutoff(depth: number): number {
+  return Math.max(maxH - depth, MIN_CELL_HEIGHT);
+}
+
+function getCurrentHeight(originalHeight: number, depth: number): number {
+  const cutoff = getEffectiveCutoff(depth);
+  return depth > 0 && originalHeight > cutoff ? cutoff : originalHeight;
+}
+
+export { GRID, MIN_CELL_HEIGHT, terrainHeights, maxH, getEffectiveCutoff, getCurrentHeight };
