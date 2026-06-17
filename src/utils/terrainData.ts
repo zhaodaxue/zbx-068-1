@@ -1,4 +1,5 @@
 const GRID = 100;
+const MIN_CELL_HEIGHT = 0.1;
 
 function fade(t: number): number {
   return t * t * t * (t * (t * 6 - 15) + 10);
@@ -97,4 +98,4 @@ function generateTerrainData(): Float32Array {
 const terrainHeights = generateTerrainData();
 const maxH = Math.max(...terrainHeights);
 
-export { GRID, terrainHeights, maxH };
+export { GRID, MIN_CELL_HEIGHT, terrainHeights, maxH };

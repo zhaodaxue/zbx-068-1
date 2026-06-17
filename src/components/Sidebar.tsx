@@ -1,35 +1,35 @@
 import { useMemo } from "react";
 import { RotateCcw, Mountain } from "lucide-react";
 import { useTerrainStore } from "@/store/terrainStore";
-import { GRID, terrainHeights, maxH } from "@/utils/terrainData";
+import { GRID, terrainHeights, maxH, MIN_CELL_HEIGHT } from "@/utils/terrainData";
 
 export default function Sidebar() {
   const depth = useTerrainStore((s) => s.excavationDepth);
   const setDepth = useTerrainStore((s) => s.setExcavationDepth);
   const resetTerrain = useTerrainStore((s) => s.resetTerrain);
 
+  const effectiveCutoff = Math.max(maxH - depth, MIN_CELL_HEIGHT);
+
   const volume = useMemo(() => {
     if (depth <= 0) return 0;
-    const cutoff = maxH - depth;
     let v = 0;
     for (let i = 0; i < GRID * GRID; i++) {
       const h = terrainHeights[i];
-      if (h > cutoff) {
-        v += (h - cutoff) * 1;
+      if (h > effectiveCutoff) {
+        v += (h - effectiveCutoff) * 1;
       }
     }
     return v;
-  }, [depth]);
+  }, [depth, effectiveCutoff]);
 
   const excavatedCount = useMemo(() => {
     if (depth <= 0) return 0;
-    const cutoff = maxH - depth;
     let count = 0;
     for (let i = 0; i < GRID * GRID; i++) {
-      if (terrainHeights[i] > cutoff) count++;
+      if (terrainHeights[i] > effectiveCutoff) count++;
     }
     return count;
-  }, [depth]);
+  }, [depth, effectiveCutoff]);
 
   return (
     <aside className="w-[280px] min-w-[280px] h-screen bg-[#1c1c20] border-r border-[#333338] flex flex-col overflow-y-auto">
@@ -99,8 +99,9 @@ export default function Sidebar() {
             <span className="text-amber-400">V</span> = Σ max(0, h<sub>i</sub> − H<sub>cut</sub>) × A<sub>cell</sub>
           </div>
           <div className="text-zinc-500 space-y-1">
-            <div>H<sub>cut</sub> = h<sub>max</sub> − d = <span className="text-zinc-300">{maxH.toFixed(1)}</span> − <span className="text-amber-400">{depth.toFixed(1)}</span> = <span className="text-zinc-300">{(maxH - depth).toFixed(1)}</span> m</div>
+            <div>H<sub>cut</sub> = max(h<sub>max</sub> − d, H<sub>min</sub>) = max(<span className="text-zinc-300">{maxH.toFixed(1)}</span> − <span className="text-amber-400">{depth.toFixed(1)}</span>, <span className="text-zinc-300">{MIN_CELL_HEIGHT.toFixed(1)}</span>) = <span className="text-zinc-300">{effectiveCutoff.toFixed(1)}</span> m</div>
             <div>A<sub>cell</sub> = 1 m² （每格 1×1 m）</div>
+            <div>H<sub>min</sub> = {MIN_CELL_HEIGHT.toFixed(1)} m （最低显示高度）</div>
             <div>d = 开挖深度 (0–5 m)</div>
           </div>
         </div>

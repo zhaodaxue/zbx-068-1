@@ -1,7 +1,7 @@
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { GRID, terrainHeights, maxH } from "@/utils/terrainData";
+import { GRID, terrainHeights, maxH, MIN_CELL_HEIGHT } from "@/utils/terrainData";
 import { useTerrainStore } from "@/store/terrainStore";
 
 const dummy = new THREE.Object3D();
@@ -66,14 +66,14 @@ export default function TerrainMesh() {
     if (depth === prevDepthRef.current) return;
     prevDepthRef.current = depth;
 
-    const cutoff = maxH - depth;
+    const effectiveCutoff = Math.max(maxH - depth, MIN_CELL_HEIGHT);
 
     for (let i = 0; i < GRID * GRID; i++) {
       const x = i % GRID;
       const z = Math.floor(i / GRID);
       const h = terrainHeights[i];
-      const isExcavated = h > cutoff && depth > 0;
-      const currentH = isExcavated ? Math.max(cutoff, 0.1) : h;
+      const isExcavated = h > effectiveCutoff && depth > 0;
+      const currentH = isExcavated ? effectiveCutoff : h;
 
       dummy.position.set(x - GRID / 2 + 0.5, currentH / 2, z - GRID / 2 + 0.5);
       dummy.scale.set(1, currentH, 1);
